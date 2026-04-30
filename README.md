@@ -1,79 +1,113 @@
 # Even Voice AI
 
-Hear Claude AI answers through your headphones **and** see them on the G2 display — all triggered hands-free from the glasses touchpad.
+A voice assistant addon for the **Even Realities G2** smart glasses. Say *"Computer"* and ask anything — the answer appears on the G2 display and plays through your connected headphones.
 
 ```
-G2 Mic → Whisper STT → Claude AI → G2 Display + Phone TTS → Headphones
+"Computer, was ist die Hauptstadt von Österreich?"
+        ↓
+Browser STT → GPT-4o-mini → G2 Display + OpenAI TTS → AirPods / Headphones
 ```
+
+---
+
+## Features
+
+- 🎤 **Hands-free wake word** — just say *"Computer"* to trigger
+- 💬 **Inline questions** — *"Computer, wie geht es dir?"* works in one breath, no waiting
+- 🔁 **Natural conversation** — if the AI asks a question, the mic opens automatically so you can reply without saying "Computer" again
+- ⚡ **Zero-latency reply** — mic starts the moment TTS ends, no beginning of your sentence gets cut off
+- 🖥️ **G2 Display** — answers rendered via `textContainerUpgrade`, paginated for long responses
+- 🔊 **Audio via phone** — plays through whatever your phone is connected to (AirPods, headphones, speaker)
+- 🌍 **Multilingual** — German, English, French, Spanish, Italian
+- ⚙️ **Settings panel** — API key, voice, language, speed — all configurable from the phone companion screen
 
 ---
 
 ## Requirements
 
-| What | Min version |
-|------|-------------|
-| Node.js | **20 LTS** or 22+ (Node 18 not supported) |
-| Even Realities App | 2.0.0 |
-| Even Hub SDK | 0.0.10 (pinned in package.json) |
-| API keys | OpenAI (Whisper) + Anthropic (Claude) |
+| What | Version |
+|------|---------|
+| Node.js | **20 LTS** or 22+ |
+| Even Realities App | 2.0.0+ |
+| Even Hub SDK | 0.0.10 (pinned) |
+| OpenAI API key | For GPT-4o-mini + TTS |
 
 ---
 
 ## Setup
 
-### 1 — Install tools
+### 1 — Install dependencies
 
 ```bash
-# Install project dependencies
 npm install
 
-# Install global CLI tools
+# Global CLI tools
 npm install -g @evenrealities/evenhub-cli
 npm install -g @evenrealities/evenhub-simulator
 ```
 
-### 2 — Run in the simulator (no hardware needed)
+### 2 — Run in the simulator
 
 ```bash
-npm run dev          # start Vite dev server
-npm run simulate     # open G2 simulator at http://localhost:5173
+npm run dev        # Vite dev server on http://localhost:5173
+npm run simulate   # Opens the G2 simulator
 ```
 
 ### 3 — Test on real glasses (QR sideload)
 
 ```bash
 npm run dev
-# In a second terminal, replace the IP with your machine's LAN IP:
+# In a second terminal (replace IP with your machine's LAN IP):
 npm run qr -- --url "http://192.168.1.XX:5173"
 ```
 
 Scan the QR code with the **Even Realities App** on your phone.
 
-### 4 — Enter your API keys
+### 4 — Add your API key
 
-Tap **⚙ Einstellungen** on the phone companion screen.  
-Keys are stored securely in the Even Hub bridge `localStorage` on the device.
+Tap **⚙ Einstellungen** in the phone companion screen and enter your OpenAI key.  
+Keys are stored in the Even Hub bridge `localStorage` on the device.
 
-### 5 — Build & pack the `.ehpk`
+### 5 — Build & pack
 
 ```bash
-npm run build   # TypeScript check + Vite production build → dist/
-npm run pack    # evenhub pack app.json dist -o even-voice-ai.ehpk
+npm run build   # TypeScript + Vite production build → dist/
+npm run pack    # → even-voice-ai.ehpk
 ```
 
 Upload `even-voice-ai.ehpk` to the [Even Hub Developer Portal](https://evenhub.evenrealities.com).
 
 ---
 
-## Gestures
+## How to use
 
-| Touchpad | State | Action |
-|----------|-------|--------|
+### Wake word
+
+| You say | What happens |
+|---------|-------------|
+| `"Computer"` | Mic opens, waiting for your question |
+| `"Computer, wie spät ist es?"` | Processed immediately in one utterance |
+
+### Conversation flow
+
+```
+You:  "Computer, erkläre mir Quantencomputing."
+AI:   "Quantencomputing nutzt Qubits statt Bits..."
+      "Möchtest du mehr über Qubits wissen?"
+                   ↓ mic opens automatically
+You:  "Ja, wie funktionieren sie?"     ← no "Computer" needed
+AI:   "Qubits können in Superposition sein..."
+```
+
+### Touchpad gestures
+
+| Gesture | State | Action |
+|---------|-------|--------|
 | 1× press | Idle | Start recording |
-| 1× press | Recording | Stop + transcribe + ask AI |
+| 1× press | Recording | Stop + send to AI |
 | 2× press | Any | Cancel / stop TTS |
-| Swipe ↓  | Any | Next page |
-| Swipe ↑  | Any | Previous page |
+| Swipe ↓ | Response | Next page |
+| Swipe ↑ | Response | Previous page |
 
 ---
 
@@ -82,26 +116,32 @@ Upload `even-voice-ai.ehpk` to the [Even Hub Developer Portal](https://evenhub.e
 ```
 even-voice-ai/
 ├── src/
-│   ├── main.ts       # State machine + event loop
-│   ├── display.ts    # G2 display (textContainerUpgrade, pagination)
-│   ├── recorder.ts   # PCM capture from G2 mic → WAV
-│   ├── stt.ts        # OpenAI Whisper transcription
-│   ├── ai.ts         # Anthropic Claude (rolling history)
-│   ├── tts.ts        # Web Speech API → phone audio out → headphones
-│   ├── store.ts      # Settings persistence (bridge localStorage)
-│   └── ui.ts         # Phone companion screen updates
-├── index.html        # Phone UI + settings panel
-├── app.json          # Even Hub manifest
+│   ├── main.ts       # State machine, wake word, conversation loop
+│   ├── display.ts    # G2 display management (createStartUpPageContainer + textContainerUpgrade)
+│   ├── recorder.ts   # PCM capture from G2 mic (hardware mode fallback)
+│   ├── stt.ts        # Browser SpeechRecognition (primary) + Whisper (fallback)
+│   ├── ai.ts         # GPT-4o-mini with rolling conversation history
+│   ├── tts.ts        # OpenAI TTS streaming → phone audio → headphones
+│   ├── store.ts      # Settings persistence via Even Hub bridge localStorage
+│   └── ui.ts         # Phone companion screen state updates
+├── index.html        # Phone companion UI + settings panel
+├── app.json          # Even Hub manifest (edition: 202601)
 ├── package.json
 ├── tsconfig.json
 └── vite.config.ts
 ```
 
-### Why the audio plays on the phone, not the glasses
+### Why audio plays on the phone, not the glasses
 
-The Even G2 has **no speaker**, and the Even Hub SDK explicitly exposes **no audio output**.  
-The app runs as a WebView on the paired phone, so `speechSynthesis` sends audio through
-whatever the phone is connected to — speaker, wired headphones, or Bluetooth earphones.
+The Even G2 has **no speaker** and the Even Hub SDK has no audio output API.  
+The app runs as a WebView on the paired phone, so `speechSynthesis` and the OpenAI TTS stream play through the phone — which sends audio to whatever is connected (AirPods, Bluetooth headphones, wired, or speaker).
+
+### Display update strategy
+
+- **First render** → `createStartUpPageContainer` (creates the page)
+- **All updates** → `textContainerUpgrade` with a `TextContainerUpgrade` object (fast, flicker-free)
+
+The SDK requires passing a `TextContainerUpgrade` **instance**, not positional arguments — passing a plain object causes a silent `container_id is required` error.
 
 ---
 
@@ -109,9 +149,10 @@ whatever the phone is connected to — speaker, wired headphones, or Bluetooth e
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
-| `evenhub pack` fails – `invalid package_id` | Hyphens in ID | Already fixed: `com.voiceai.eveng2` |
-| Request blocked on device | Domain not in whitelist | Both `api.openai.com` and `api.anthropic.com` are already whitelisted in `app.json` |
-| No audio from Whisper | Wrong/missing OpenAI key | Enter key in ⚙ Settings |
-| No AI answer | Wrong/missing Anthropic key | Enter key in ⚙ Settings |
-| TTS not speaking | Browser permission | Tap the phone screen once to unlock audio context |
-| Display blank after reconnect | Bridge lost state | Double-press to reset; app re-inits on next press |
+| Display never updates | Wrong `textContainerUpgrade` call signature | Fixed — uses `new TextContainerUpgrade({...})` |
+| `STT Fehler: aborted` | Two SpeechRecognition instances conflict | Fixed — phase management prevents concurrent sessions |
+| Wake word not triggering | STT doesn't recognize "Computer" | Speak clearly; works best in quiet environments |
+| Beginning of reply gets cut off | Mic started too late after TTS | Fixed — mic starts the instant TTS finishes |
+| No audio output | Browser audio context locked | Tap the phone screen once to unlock |
+| `evenhub pack` fails | Invalid package ID | Use `com.voiceai.eveng2` (no hyphens) |
+| AI says it can't make calls | Old system prompt | Fixed — system prompt no longer restricts this |
