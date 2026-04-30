@@ -3,7 +3,7 @@
 A voice assistant addon for the **Even Realities G2** smart glasses. Say *"Computer"* and ask anything — the answer appears on the G2 display and plays through your connected headphones.
 
 ```
-"Computer, how are you?"
+"Computer, what is the capital of Austria?"
         ↓
 Browser STT → GPT-4o-mini → G2 Display + OpenAI TTS → AirPods / Headphones
 ```
@@ -13,9 +13,9 @@ Browser STT → GPT-4o-mini → G2 Display + OpenAI TTS → AirPods / Headphones
 ## Features
 
 - 🎤 **Hands-free wake word** — just say *"Computer"* to trigger
-- 💬 **Inline questions** — *"Computer, wie geht es dir?"* works in one breath, no waiting
+- 💬 **Inline questions** — *"Computer, how are you?"* works in one breath, no waiting
 - 🔁 **Natural conversation** — if the AI asks a question, the mic opens automatically so you can reply without saying "Computer" again
-- ⚡ **Zero-latency reply** — mic starts the moment TTS ends, no beginning of your sentence gets cut off
+- ⚡ **Zero-latency reply** — mic starts the instant TTS ends, no beginning of your sentence gets cut off
 - 🖥️ **G2 Display** — answers rendered via `textContainerUpgrade`, paginated for long responses
 - 🔊 **Audio via phone** — plays through whatever your phone is connected to (AirPods, headphones, speaker)
 - 🌍 **Multilingual** — German, English, French, Spanish, Italian
@@ -65,7 +65,7 @@ Scan the QR code with the **Even Realities App** on your phone.
 
 ### 4 — Add your API key
 
-Tap **⚙ Einstellungen** in the phone companion screen and enter your OpenAI key.  
+Tap **⚙ Settings** in the phone companion screen and enter your OpenAI key.  
 Keys are stored in the Even Hub bridge `localStorage` on the device.
 
 ### 5 — Build & pack
@@ -86,17 +86,17 @@ Upload `even-voice-ai.ehpk` to the [Even Hub Developer Portal](https://evenhub.e
 | You say | What happens |
 |---------|-------------|
 | `"Computer"` | Mic opens, waiting for your question |
-| `"Computer, wie spät ist es?"` | Processed immediately in one utterance |
+| `"Computer, what time is it?"` | Processed immediately in one utterance |
 
 ### Conversation flow
 
 ```
-You:  "Computer, erkläre mir Quantencomputing."
-AI:   "Quantencomputing nutzt Qubits statt Bits..."
-      "Möchtest du mehr über Qubits wissen?"
+You:  "Computer, explain quantum computing."
+AI:   "Quantum computing uses qubits instead of bits..."
+      "Would you like to know more about qubits?"
                    ↓ mic opens automatically
-You:  "Ja, wie funktionieren sie?"     ← no "Computer" needed
-AI:   "Qubits können in Superposition sein..."
+You:  "Yes, how do they work?"     ← no "Computer" needed
+AI:   "Qubits can exist in superposition..."
 ```
 
 ### Touchpad gestures
@@ -134,14 +134,14 @@ even-voice-ai/
 ### Why audio plays on the phone, not the glasses
 
 The Even G2 has **no speaker** and the Even Hub SDK has no audio output API.  
-The app runs as a WebView on the paired phone, so `speechSynthesis` and the OpenAI TTS stream play through the phone — which sends audio to whatever is connected (AirPods, Bluetooth headphones, wired, or speaker).
+The app runs as a WebView on the paired phone, so the OpenAI TTS stream plays through the phone — which sends audio to whatever is connected (AirPods, Bluetooth headphones, wired, or speaker).
 
 ### Display update strategy
 
 - **First render** → `createStartUpPageContainer` (creates the page)
 - **All updates** → `textContainerUpgrade` with a `TextContainerUpgrade` object (fast, flicker-free)
 
-The SDK requires passing a `TextContainerUpgrade` **instance**, not positional arguments — passing a plain object causes a silent `container_id is required` error.
+> **Note:** The SDK requires passing a `TextContainerUpgrade` **instance**, not a plain object or positional arguments — passing a plain object causes a silent `container_id is required` error.
 
 ---
 
@@ -150,9 +150,8 @@ The SDK requires passing a `TextContainerUpgrade` **instance**, not positional a
 | Symptom | Cause | Fix |
 |---------|-------|-----|
 | Display never updates | Wrong `textContainerUpgrade` call signature | Fixed — uses `new TextContainerUpgrade({...})` |
-| `STT Fehler: aborted` | Two SpeechRecognition instances conflict | Fixed — phase management prevents concurrent sessions |
+| `STT error: aborted` | Two SpeechRecognition instances conflict | Fixed — phase management prevents concurrent sessions |
 | Wake word not triggering | STT doesn't recognize "Computer" | Speak clearly; works best in quiet environments |
 | Beginning of reply gets cut off | Mic started too late after TTS | Fixed — mic starts the instant TTS finishes |
 | No audio output | Browser audio context locked | Tap the phone screen once to unlock |
 | `evenhub pack` fails | Invalid package ID | Use `com.voiceai.eveng2` (no hyphens) |
-| AI says it can't make calls | Old system prompt | Fixed — system prompt no longer restricts this |
