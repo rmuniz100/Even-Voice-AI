@@ -89,22 +89,20 @@ export class TTSEngine {
           // Start playback immediately
           el.play().catch(() => {})
 
-          const appendChunk = (chunk: Uint8Array) =>
-            new Promise<void>(r => {
-              sb.addEventListener('updateend', r, { once: true })
-              sb.appendBuffer(chunk)
-            })
+          const waitForUpdate = () =>
+            new Promise<void>(r => sb.addEventListener('updateend', () => r(), { once: true }))
+
+          const appendChunk = async (chunk: Uint8Array) => {
+            sb.appendBuffer(chunk as unknown as ArrayBuffer)
+            await waitForUpdate()
+          }
 
           try {
             while (true) {
               const { done, value } = await reader.read()
               if (done) break
-              if (!sb.updating) await appendChunk(value)
-              else {
-                await new Promise<void>(r =>
-                  sb.addEventListener('updateend', r, { once: true }))
-                await appendChunk(value)
-              }
+              if (sb.updating) await waitForUpdate()
+              await appendChunk(value)
             }
             if (!sb.updating) ms.endOfStream()
             else sb.addEventListener('updateend', () => ms.endOfStream(), { once: true })

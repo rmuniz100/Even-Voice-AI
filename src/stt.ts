@@ -16,8 +16,8 @@
 // ── detect support ────────────────────────────────────────────────────────────
 
 const _SR: typeof SpeechRecognition | undefined =
-  (window as Record<string, unknown>).SpeechRecognition as typeof SpeechRecognition
-  ?? (window as Record<string, unknown>).webkitSpeechRecognition as typeof SpeechRecognition
+  (window as unknown as Record<string, unknown>).SpeechRecognition as typeof SpeechRecognition
+  ?? (window as unknown as Record<string, unknown>).webkitSpeechRecognition as typeof SpeechRecognition
 
 export const hasBrowserSTT = !!_SR
 

@@ -19,7 +19,6 @@
 import type { EvenAppBridge } from '@evenrealities/even_hub_sdk'
 
 const MAX_MS         = 30_000   // max recording duration
-const BRIDGE_WAIT_MS = 600      // ms to wait before deciding bridge has no audio
 
 // ── WAV helper (used for G2 PCM path) ────────────────────────────────────────
 

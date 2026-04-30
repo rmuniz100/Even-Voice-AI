@@ -51,7 +51,7 @@ async function boot() {
   let phase: Phase = 'idle'
 
   // ── Settings panel (phone UI) ─────────────────────────────────────────────
-  ;(window as Record<string, unknown>).__saveSettings = async (s: Settings) => {
+  ;(window as unknown as Record<string, unknown>).__saveSettings = async (s: Settings) => {
     cfg = s
     ai.setKey(s.openaiKey)
     tts.lang   = s.lang
@@ -62,7 +62,7 @@ async function boot() {
   }
 
   // Expose current settings so the form can pre-fill itself
-  ;(window as Record<string, unknown>).__getSettings = () => cfg
+  ;(window as unknown as Record<string, unknown>).__getSettings = () => cfg
 
   // ── Helpers ──────────────────────────────────────────────────────────────
 
@@ -250,9 +250,9 @@ async function boot() {
     if (!hasBrowserSTT || wakeWordActive) return
     wakeWordActive = true
 
-    const SR = (window as Record<string, unknown>).SpeechRecognition as
+    const SR = (window as unknown as Record<string, unknown>).SpeechRecognition as
       typeof SpeechRecognition
-      ?? (window as Record<string, unknown>).webkitSpeechRecognition as
+      ?? (window as unknown as Record<string, unknown>).webkitSpeechRecognition as
       typeof SpeechRecognition
     if (!SR) return
 
