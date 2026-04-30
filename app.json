@@ -1,0 +1,23 @@
+{
+  "package_id":       "com.voiceai.eveng2",
+  "edition":          "202601",
+  "name":             "Voice AI",
+  "version":          "1.0.0",
+  "min_app_version":  "2.0.0",
+  "min_sdk_version":  "0.0.10",
+  "entrypoint":       "index.html",
+  "permissions": [
+    {
+      "name": "g2-microphone",
+      "desc": "Records your voice from the G2 microphone for speech-to-text."
+    },
+    {
+      "name": "network",
+      "desc": "Sends audio to OpenAI Whisper for transcription and text to GPT-4o for answers.",
+      "whitelist": [
+        "https://api.openai.com"
+      ]
+    }
+  ],
+  "supported_languages": ["de", "en"]
+}

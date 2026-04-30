@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Voice AI</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #0c0c0f;
+      --surface: #16161a;
+      --border:  #2a2a35;
+      --text:    #e8e8f0;
+      --muted:   #6b6b80;
+      --accent:  #7c6af7;
+      --green:   #22c55e;
+      --red:     #ef4444;
+      --yellow:  #f59e0b;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1.25rem 4rem;
+      gap: 1.25rem;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 360px;
+    }
+    .logo {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; flex-shrink: 0;
+    }
+    .header-text h1 { font-size: 16px; font-weight: 600; }
+    .header-text p  { font-size: 12px; color: var(--muted); }
+
+    /* ── Status card ── */
+    .status-card {
+      width: 100%; max-width: 360px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem 1.25rem;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    .status-icon {
+      font-size: 40px;
+      width: 72px; height: 72px; border-radius: 50%;
+      background: var(--bg);
+      border: 2px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      transition: border-color .3s, box-shadow .3s;
+    }
+    .status-icon.recording { border-color: var(--red);    box-shadow: 0 0 0 6px rgba(239,68,68,.15); }
+    .status-icon.thinking  { border-color: var(--yellow); box-shadow: 0 0 0 6px rgba(245,158,11,.15); }
+    .status-icon.speaking  { border-color: var(--accent); box-shadow: 0 0 0 6px rgba(124,106,247,.15); }
+    .status-icon.error     { border-color: var(--red); }
+    #status-text { font-size: 14px; color: var(--muted); text-align: center; }
+
+    /* ── Info boxes ── */
+    .info-box {
+      width: 100%; max-width: 360px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: .875rem 1rem;
+    }
+    .info-box label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+    .info-box p     { font-size: 13px; color: var(--text); margin-top: 4px; min-height: 18px; font-style: italic; }
+
+    /* ── Error line ── */
+    #error-line {
+      display: none;
+      width: 100%; max-width: 360px;
+      background: rgba(239,68,68,.12);
+      border: 1px solid rgba(239,68,68,.3);
+      border-radius: 8px;
+      padding: .75rem 1rem;
+      font-size: 12px;
+      color: #fca5a5;
+    }
+
+    /* ── Hint ── */
+    .hint {
+      font-size: 11px; color: var(--muted); text-align: center;
+      line-height: 1.7;
+    }
+
+    /* ── Settings button ── */
+    #cfg-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--muted);
+      font-size: 13px;
+      padding: .6rem 1.25rem;
+      cursor: pointer;
+      transition: border-color .2s, color .2s;
+    }
+    #cfg-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Settings panel ── */
+    #cfg-panel {
+      display: none;
+      flex-direction: column;
+      gap: .875rem;
+      width: 100%; max-width: 360px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem;
+    }
+    #cfg-panel.open { display: flex; }
+    .cfg-row { display: flex; flex-direction: column; gap: 5px; }
+    .cfg-row label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+    .cfg-row input,
+    .cfg-row select {
+      font-size: 14px;
+      padding: .625rem .75rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      width: 100%;
+      outline: none;
+    }
+    .cfg-row input:focus,
+    .cfg-row select:focus { border-color: var(--accent); }
+    #save-btn {
+      font-size: 14px; font-weight: 600;
+      background: var(--accent); color: #fff;
+      border: none; border-radius: 10px;
+      padding: .75rem; cursor: pointer;
+      margin-top: .25rem;
+      transition: opacity .2s;
+    }
+    #save-btn:active { opacity: .8; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="logo">🎙</div>
+    <div class="header-text">
+      <h1>Voice AI</h1>
+      <p>Even G2 Companion</p>
+    </div>
+  </div>
+
+  <div class="status-card">
+    <div class="status-icon" id="status-icon">🎤</div>
+    <div id="status-text">Starte…</div>
+  </div>
+
+  <div class="info-box">
+    <label>Du hast gesagt</label>
+    <p id="transcript"></p>
+  </div>
+
+  <div class="info-box">
+    <label>KI Antwort</label>
+    <p id="response-box"></p>
+  </div>
+
+  <div id="error-line"></div>
+
+  <p class="hint">
+    <strong>1× drücken</strong> → Aufnahme start/stop<br>
+    <strong>2× drücken</strong> → Abbrechen / TTS stop<br>
+    <strong>Swipe ↑↓</strong> → Seiten blättern
+  </p>
+
+  <button id="cfg-btn" onclick="toggleCfg()">⚙ Einstellungen</button>
+
+  <div id="cfg-panel">
+    <div class="cfg-row">
+      <label>OpenAI API Key</label>
+      <input type="password" id="inp-openai" placeholder="sk-…" autocomplete="off" />
+    </div>
+    <div class="cfg-row">
+      <label>Stimme (OpenAI TTS)</label>
+      <select id="inp-voice">
+        <option value="nova">Nova – natürlich, freundlich ⭐</option>
+        <option value="alloy">Alloy – neutral</option>
+        <option value="echo">Echo – tief, männlich</option>
+        <option value="fable">Fable – britisch</option>
+        <option value="onyx">Onyx – kräftig</option>
+        <option value="shimmer">Shimmer – sanft</option>
+      </select>
+    </div>
+
+    <div class="cfg-row">
+      <label>Sprache</label>
+      <select id="inp-lang">
+        <option value="de">Deutsch</option>
+        <option value="en">Englisch</option>
+        <option value="fr">Französisch</option>
+        <option value="es">Spanisch</option>
+        <option value="it">Italienisch</option>
+      </select>
+    </div>
+    <div class="cfg-row">
+      <label>Sprachtempo</label>
+      <select id="inp-rate">
+        <option value="0.8">Langsam (0.8×)</option>
+        <option value="1.0" selected>Normal (1.0×)</option>
+        <option value="1.2">Schnell (1.2×)</option>
+        <option value="1.5">Sehr schnell (1.5×)</option>
+      </select>
+    </div>
+    <button id="save-btn" onclick="saveCfg()">Speichern</button>
+  </div>
+
+  <script>
+    function toggleCfg() {
+      const p = document.getElementById('cfg-panel')
+      const open = p.classList.toggle('open')
+      if (open) prefillCfg()
+    }
+
+    function prefillCfg() {
+      const s = window.__getSettings?.() ?? {}
+      if (s.openaiKey) document.getElementById('inp-openai').value = s.openaiKey
+      if (s.lang)      document.getElementById('inp-lang').value   = s.lang
+      if (s.ttsRate)   document.getElementById('inp-rate').value   = String(s.ttsRate)
+      if (s.voice)     document.getElementById('inp-voice').value  = s.voice
+    }
+
+    async function saveCfg() {
+      const s = {
+        openaiKey:    document.getElementById('inp-openai').value.trim(),
+        anthropicKey: '',
+        lang:         document.getElementById('inp-lang').value,
+        ttsRate:      parseFloat(document.getElementById('inp-rate').value),
+        voice:        document.getElementById('inp-voice').value,
+      }
+      await window.__saveSettings?.(s)
+      document.getElementById('cfg-panel').classList.remove('open')
+    }
+  </script>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
