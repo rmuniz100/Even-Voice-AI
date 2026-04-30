@@ -3,7 +3,7 @@
 A voice assistant addon for the **Even Realities G2** smart glasses. Say *"Computer"* and ask anything — the answer appears on the G2 display and plays through your connected headphones.
 
 ```
-"Computer, was ist die Hauptstadt von Österreich?"
+"Computer, how are you?"
         ↓
 Browser STT → GPT-4o-mini → G2 Display + OpenAI TTS → AirPods / Headphones
 ```
