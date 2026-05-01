@@ -10,6 +10,7 @@ export interface Settings {
   lang:         string
   ttsRate:      number
   voice:        string
+  wakeWord:     string
 }
 
 const DEFAULTS: Settings = {
@@ -18,6 +19,7 @@ const DEFAULTS: Settings = {
   lang:         'de',
   ttsRate:      1.0,
   voice:        'nova',
+  wakeWord:     'Computer',
 }
 
 const KEY = 'voiceai_settings'

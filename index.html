@@ -192,6 +192,10 @@
       <input type="password" id="inp-openai" placeholder="sk-…" autocomplete="off" />
     </div>
     <div class="cfg-row">
+      <label>Wake Word</label>
+      <input type="text" id="inp-wakeword" placeholder="Computer" autocomplete="off" />
+    </div>
+    <div class="cfg-row">
       <label>Stimme (OpenAI TTS)</label>
       <select id="inp-voice">
         <option value="nova">Nova – natürlich, freundlich ⭐</option>
@@ -234,10 +238,11 @@
 
     function prefillCfg() {
       const s = window.__getSettings?.() ?? {}
-      if (s.openaiKey) document.getElementById('inp-openai').value = s.openaiKey
-      if (s.lang)      document.getElementById('inp-lang').value   = s.lang
-      if (s.ttsRate)   document.getElementById('inp-rate').value   = String(s.ttsRate)
-      if (s.voice)     document.getElementById('inp-voice').value  = s.voice
+      if (s.openaiKey) document.getElementById('inp-openai').value   = s.openaiKey
+      if (s.lang)      document.getElementById('inp-lang').value     = s.lang
+      if (s.ttsRate)   document.getElementById('inp-rate').value     = String(s.ttsRate)
+      if (s.voice)     document.getElementById('inp-voice').value    = s.voice
+      document.getElementById('inp-wakeword').value = s.wakeWord ?? 'Computer'
     }
 
     async function saveCfg() {
@@ -247,6 +252,7 @@
         lang:         document.getElementById('inp-lang').value,
         ttsRate:      parseFloat(document.getElementById('inp-rate').value),
         voice:        document.getElementById('inp-voice').value,
+        wakeWord:     document.getElementById('inp-wakeword').value.trim() || 'Computer',
       }
       await window.__saveSettings?.(s)
       document.getElementById('cfg-panel').classList.remove('open')

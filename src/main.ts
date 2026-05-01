@@ -66,7 +66,8 @@ async function boot() {
 
   // ── Helpers ──────────────────────────────────────────────────────────────
 
-  async function goIdle(msg = 'Voice AI\n●  Bereit\n\nEinmal drücken zum Sprechen\noder "Computer" sagen') {
+  async function goIdle(msg?: string) {
+    msg = msg ?? `Voice AI\n●  Bereit\n\nEinmal drücken zum Sprechen\noder "${cfg.wakeWord}" sagen`
     phase = 'idle'
     setPhase('idle')
     await display.showStatus(msg)
@@ -264,16 +265,18 @@ async function boot() {
     rec.onresult = (e: SpeechRecognitionEvent) => {
       if (phase !== 'idle') return
 
+      const keyword = (cfg.wakeWord ?? 'Computer').toLowerCase()
+
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const t   = e.results[i][0].transcript.toLowerCase().trim()
-        const idx = t.indexOf('computer')
+        const idx = t.indexOf(keyword)
         if (idx === -1) continue
 
         // Only process when the browser marks it as final (user stopped speaking)
         if (!e.results[i].isFinal) continue
 
         const after = t
-          .slice(idx + 'computer'.length)
+          .slice(idx + keyword.length)
           .replace(/^[\s,.:!?]+/, '')
           .trim()
 
