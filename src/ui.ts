@@ -10,11 +10,11 @@ export type Phase = 'idle' | 'recording' | 'thinking' | 'speaking' | 'error'
 interface PhaseInfo { icon: string; label: string; cls: string }
 
 const INFO: Record<Phase, PhaseInfo> = {
-  idle:      { icon: '🎤', label: 'Bereit',              cls: '' },
-  recording: { icon: '🔴', label: 'Aufnahme läuft…',     cls: 'recording' },
-  thinking:  { icon: '🧠', label: 'KI denkt…',           cls: 'thinking'  },
-  speaking:  { icon: '🔊', label: 'Wird gesprochen…',    cls: 'speaking'  },
-  error:     { icon: '⚠️', label: 'Fehler',              cls: 'error'     },
+  idle:      { icon: '🎤', label: 'Ready',          cls: '' },
+  recording: { icon: '🔴', label: 'Recording…',     cls: 'recording' },
+  thinking:  { icon: '🧠', label: 'AI thinking…',   cls: 'thinking'  },
+  speaking:  { icon: '🔊', label: 'Speaking…',      cls: 'speaking'  },
+  error:     { icon: '⚠️', label: 'Error',          cls: 'error'     },
 }
 
 function el(id: string): HTMLElement | null { return document.getElementById(id) }

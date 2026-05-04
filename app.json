@@ -13,9 +13,9 @@
     },
     {
       "name": "network",
-      "desc": "Sends audio to OpenAI Whisper for transcription and text to GPT-4o for answers.",
+      "desc": "Sends transcribed questions to Anthropic Claude for answers.",
       "whitelist": [
-        "https://api.openai.com"
+        "https://api.anthropic.com"
       ]
     }
   ],

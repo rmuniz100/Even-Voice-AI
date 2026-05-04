@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
@@ -149,8 +149,35 @@
       transition: opacity .2s;
     }
     #save-btn:active { opacity: .8; }
+
+    /* ── Debug box ── */
+    #debug-box {
+      display: none;
+      flex-direction: column;
+      gap: .5rem;
+      width: 100%; max-width: 360px;
+      background: var(--surface);
+      border: 1px dashed var(--yellow);
+      border-radius: 12px;
+      padding: .875rem 1rem;
+    }
+    #debug-box.open { display: flex; }
+    #debug-box label { font-size: 10px; color: var(--yellow); text-transform: uppercase; letter-spacing: .6px; }
+    #debug-prompt {
+      font-family: inherit; font-size: 13px;
+      background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: .625rem .75rem; resize: vertical; min-height: 56px;
+      width: 100%; outline: none;
+    }
+    #debug-prompt:focus { border-color: var(--accent); }
+
+    /* ── Toggle (checkbox styled as switch) ── */
+    .cfg-row.toggle { flex-direction: row; align-items: center; justify-content: space-between; }
+    .cfg-row.toggle label { margin: 0; }
+    .cfg-row.toggle input[type=checkbox] { width: auto; transform: scale(1.3); cursor: pointer; }
   </style>
-  <script type="module" crossorigin src="/assets/index-C2mAJbOd.js"></script>
+  <script type="module" crossorigin src="/assets/index-CzqhzExk.js"></script>
 </head>
 <body>
 
@@ -164,66 +191,72 @@
 
   <div class="status-card">
     <div class="status-icon" id="status-icon">🎤</div>
-    <div id="status-text">Starte…</div>
+    <div id="status-text">Starting…</div>
   </div>
 
   <div class="info-box">
-    <label>Du hast gesagt</label>
+    <label>You said</label>
     <p id="transcript"></p>
   </div>
 
   <div class="info-box">
-    <label>KI Antwort</label>
+    <label>AI response</label>
     <p id="response-box"></p>
   </div>
 
   <div id="error-line"></div>
 
+  <div id="debug-box">
+    <label>Debug prompt (sent on Click)</label>
+    <textarea id="debug-prompt" placeholder="Type a prompt here, then press Click / single-press the touchpad to send it to Claude…"></textarea>
+  </div>
+
   <p class="hint">
-    <strong>1× drücken</strong> → Aufnahme start/stop<br>
-    <strong>2× drücken</strong> → Abbrechen / TTS stop<br>
-    <strong>Swipe ↑↓</strong> → Seiten blättern
+    <strong>1× press</strong> → start/stop recording<br>
+    <strong>2× press</strong> → cancel / stop TTS<br>
+    <strong>Swipe ↑↓</strong> → page through response
   </p>
 
-  <button id="cfg-btn" onclick="toggleCfg()">⚙ Einstellungen</button>
+  <button id="cfg-btn" onclick="toggleCfg()">⚙ Settings</button>
 
   <div id="cfg-panel">
     <div class="cfg-row">
-      <label>OpenAI API Key</label>
-      <input type="password" id="inp-openai" placeholder="sk-…" autocomplete="off" />
+      <label>Anthropic API Key</label>
+      <input type="password" id="inp-anthropic" placeholder="sk-ant-…" autocomplete="off" />
     </div>
     <div class="cfg-row">
-      <label>Stimme (OpenAI TTS)</label>
-      <select id="inp-voice">
-        <option value="nova">Nova – natürlich, freundlich ⭐</option>
-        <option value="alloy">Alloy – neutral</option>
-        <option value="echo">Echo – tief, männlich</option>
-        <option value="fable">Fable – britisch</option>
-        <option value="onyx">Onyx – kräftig</option>
-        <option value="shimmer">Shimmer – sanft</option>
-      </select>
+      <label>Wake Word</label>
+      <input type="text" id="inp-wakeword" placeholder="Computer" autocomplete="off" />
     </div>
 
     <div class="cfg-row">
-      <label>Sprache</label>
+      <label>Language</label>
       <select id="inp-lang">
-        <option value="de">Deutsch</option>
-        <option value="en">Englisch</option>
-        <option value="fr">Französisch</option>
-        <option value="es">Spanisch</option>
-        <option value="it">Italienisch</option>
+        <option value="en" selected>English</option>
+        <option value="de">German</option>
+        <option value="fr">French</option>
+        <option value="es">Spanish</option>
+        <option value="it">Italian</option>
       </select>
+    </div>
+    <div class="cfg-row toggle">
+      <label for="inp-voice-response">Voice response (speak the answer)</label>
+      <input type="checkbox" id="inp-voice-response" checked />
+    </div>
+    <div class="cfg-row toggle">
+      <label for="inp-debug">Debug mode (type prompt instead of mic)</label>
+      <input type="checkbox" id="inp-debug" />
     </div>
     <div class="cfg-row">
-      <label>Sprachtempo</label>
+      <label>Speech rate</label>
       <select id="inp-rate">
-        <option value="0.8">Langsam (0.8×)</option>
+        <option value="0.8">Slow (0.8×)</option>
         <option value="1.0" selected>Normal (1.0×)</option>
-        <option value="1.2">Schnell (1.2×)</option>
-        <option value="1.5">Sehr schnell (1.5×)</option>
+        <option value="1.2">Fast (1.2×)</option>
+        <option value="1.5">Very fast (1.5×)</option>
       </select>
     </div>
-    <button id="save-btn" onclick="saveCfg()">Speichern</button>
+    <button id="save-btn" onclick="saveCfg()">Save</button>
   </div>
 
   <script>
@@ -235,24 +268,37 @@
 
     function prefillCfg() {
       const s = window.__getSettings?.() ?? {}
-      if (s.openaiKey) document.getElementById('inp-openai').value = s.openaiKey
-      if (s.lang)      document.getElementById('inp-lang').value   = s.lang
-      if (s.ttsRate)   document.getElementById('inp-rate').value   = String(s.ttsRate)
-      if (s.voice)     document.getElementById('inp-voice').value  = s.voice
+      if (s.anthropicKey) document.getElementById('inp-anthropic').value = s.anthropicKey
+      if (s.lang)         document.getElementById('inp-lang').value      = s.lang
+      if (s.ttsRate)      document.getElementById('inp-rate').value      = String(s.ttsRate)
+      document.getElementById('inp-wakeword').value = s.wakeWord ?? 'Computer'
+      document.getElementById('inp-debug').checked = !!s.debugMode
+      document.getElementById('inp-voice-response').checked = s.voiceResponse !== false
+    }
+
+    function applyDebugVisibility(on) {
+      document.getElementById('debug-box').classList.toggle('open', !!on)
     }
 
     async function saveCfg() {
       const s = {
-        openaiKey:    document.getElementById('inp-openai').value.trim(),
-        anthropicKey: '',
-        lang:         document.getElementById('inp-lang').value,
-        ttsRate:      parseFloat(document.getElementById('inp-rate').value),
-        voice:        document.getElementById('inp-voice').value,
+        anthropicKey:  document.getElementById('inp-anthropic').value.trim(),
+        lang:          document.getElementById('inp-lang').value,
+        ttsRate:       parseFloat(document.getElementById('inp-rate').value),
+        wakeWord:      document.getElementById('inp-wakeword').value.trim() || 'Computer',
+        debugMode:     document.getElementById('inp-debug').checked,
+        voiceResponse: document.getElementById('inp-voice-response').checked,
       }
       await window.__saveSettings?.(s)
+      applyDebugVisibility(s.debugMode)
       document.getElementById('cfg-panel').classList.remove('open')
     }
-  </script>
 
+    // Initial visibility based on saved settings (after main.ts has loaded them).
+    window.addEventListener('load', () => {
+      setTimeout(() => applyDebugVisibility(window.__getSettings?.()?.debugMode), 100)
+    })
+  </script>
+
 </body>
 </html>

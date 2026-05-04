@@ -5,7 +5,7 @@ A voice assistant addon for the **Even Realities G2** smart glasses. Say *"Compu
 ```
 "Computer, what is the capital of Austria?"
         ↓
-Browser STT → GPT-4o-mini → G2 Display + OpenAI TTS → AirPods / Headphones
+Browser STT → Claude Haiku 4.5 → G2 Display + Browser TTS → AirPods / Headphones
 ```
 
 ---
@@ -30,7 +30,7 @@ Browser STT → GPT-4o-mini → G2 Display + OpenAI TTS → AirPods / Headphones
 | Node.js | **20 LTS** or 22+ |
 | Even Realities App | 2.0.0+ |
 | Even Hub SDK | 0.0.10 (pinned) |
-| OpenAI API key | For GPT-4o-mini + TTS |
+| Anthropic API key | For Claude Haiku 4.5 |
 
 ---
 
@@ -65,7 +65,7 @@ Scan the QR code with the **Even Realities App** on your phone.
 
 ### 4 — Add your API key
 
-Tap **⚙ Settings** in the phone companion screen and enter your OpenAI key.  
+Tap **⚙ Settings** in the phone companion screen and enter your Anthropic API key.  
 Keys are stored in the Even Hub bridge `localStorage` on the device.
 
 ### 5 — Build & pack
@@ -118,10 +118,9 @@ even-voice-ai/
 ├── src/
 │   ├── main.ts       # State machine, wake word, conversation loop
 │   ├── display.ts    # G2 display management (createStartUpPageContainer + textContainerUpgrade)
-│   ├── recorder.ts   # PCM capture from G2 mic (hardware mode fallback)
-│   ├── stt.ts        # Browser SpeechRecognition (primary) + Whisper (fallback)
-│   ├── ai.ts         # GPT-4o-mini with rolling conversation history
-│   ├── tts.ts        # OpenAI TTS streaming → phone audio → headphones
+│   ├── stt.ts        # Browser SpeechRecognition
+│   ├── ai.ts         # Claude Haiku 4.5 with rolling conversation history
+│   ├── tts.ts        # Browser speechSynthesis → phone audio → headphones
 │   ├── store.ts      # Settings persistence via Even Hub bridge localStorage
 │   └── ui.ts         # Phone companion screen state updates
 ├── index.html        # Phone companion UI + settings panel
@@ -134,7 +133,7 @@ even-voice-ai/
 ### Why audio plays on the phone, not the glasses
 
 The Even G2 has **no speaker** and the Even Hub SDK has no audio output API.  
-The app runs as a WebView on the paired phone, so the OpenAI TTS stream plays through the phone — which sends audio to whatever is connected (AirPods, Bluetooth headphones, wired, or speaker).
+The app runs as a WebView on the paired phone, so browser TTS plays through the phone — which sends audio to whatever is connected (AirPods, Bluetooth headphones, wired, or speaker).
 
 ### Display update strategy
 

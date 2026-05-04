@@ -1,18 +1,23 @@
 /**
- * ai.ts – OpenAI GPT-4o integration
+ * ai.ts – Anthropic Claude integration
  *
- * Uses the same API key as Whisper (if needed) — one key for everything.
- * Domain https://api.openai.com is already whitelisted in app.json.
+ * Uses the Anthropic Messages API (claude-haiku-4-5-20251001).
+ * Domain https://api.anthropic.com is whitelisted in app.json.
  */
 
-interface Message { role: 'user' | 'assistant' | 'system'; content: string }
+interface Message { role: 'user' | 'assistant'; content: string }
 
-const SYSTEM = `Du bist ein präziser Assistent für Even G2 Smart Glasses.
-Antworte in der Sprache der Frage.
-Antworte kurz und klar – maximal 3 Sätze.
-Kein Markdown, keine Listen, keine Sternchen oder Rauten.
-Deine Antwort wird auf einem kleinen AR-Display und per Stimme ausgegeben.
-Wenn jemand fragt ob du anrufen kannst: Sage einfach "Ja, wen soll ich anrufen?" und beende damit.`
+const MODEL = 'claude-haiku-4-5-20251001'
+
+const SYSTEM = `You are a voice assistant for Even G2 AR glasses. Your reply is spoken aloud and shown on a tiny screen (about 36 characters wide, 7 lines visible).
+
+Rules:
+- Maximum 3 sentences. Plain prose only.
+- No markdown, lists, bullets, headings, asterisks, hashes, emoji, or quotation marks — every special character is read aloud or wastes display space.
+- Reply in the language the user spoke.
+- If you don't know, say so in one sentence. Don't guess.
+- No filler openers ("Great question", "As an AI", "Sure thing").
+- Spell out symbols (say "percent", not "%"; "dollars", not "$").`
 
 export class AISession {
   private history: Message[] = []
@@ -22,34 +27,34 @@ export class AISession {
   setKey(key: string) { this.key = key }
 
   async ask(question: string): Promise<string> {
-    if (!this.key) throw new Error('OpenAI Key fehlt – bitte in ⚙ Einstellungen eintragen')
+    if (!this.key) throw new Error('Anthropic key missing — please enter one in ⚙ Settings')
 
     this.history.push({ role: 'user', content: question })
 
-    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
       method:  'POST',
       headers: {
-        'Content-Type':  'application/json',
-        'Authorization': `Bearer ${this.key}`,
+        'Content-Type':                            'application/json',
+        'x-api-key':                               this.key,
+        'anthropic-version':                       '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
       },
       body: JSON.stringify({
-        model:      'gpt-4o-mini',
+        model:      MODEL,
         max_tokens: 300,
-        messages:   [
-          { role: 'system', content: SYSTEM },
-          ...this.history,
-        ],
+        system:     SYSTEM,
+        messages:   this.history,
       }),
     })
 
     if (!res.ok) {
       const msg = await res.text().catch(() => res.statusText)
       this.history.pop()
-      throw new Error(`GPT-4o ${res.status}: ${msg}`)
+      throw new Error(`Claude ${res.status}: ${msg}`)
     }
 
     const data  = await res.json()
-    const reply = data.choices?.[0]?.message?.content?.trim() ?? 'Keine Antwort erhalten.'
+    const reply = (data.content?.[0]?.text ?? '').trim() || 'No answer received.'
 
     this.history.push({ role: 'assistant', content: reply })
     if (this.history.length > 20) this.history.splice(0, 2)

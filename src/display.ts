@@ -46,12 +46,12 @@ function paginate(lines: string[], n: number): string[] {
 }
 
 export class DisplayManager {
-  private bridge: EvenAppBridge
+  private bridge: EvenAppBridge | null
   private pages:  string[] = ['']
   private page    = 0
   private ready   = false
 
-  constructor(b: EvenAppBridge) { this.bridge = b }
+  constructor(b: EvenAppBridge | null) { this.bridge = b }
 
   async showStatus(text: string) {
     this.pages = [text]; this.page = 0; await this._render(text)
@@ -74,6 +74,7 @@ export class DisplayManager {
   }
 
   private async _render(content: string) {
+    if (!this.bridge) return  // browser-only dev mode: no G2 hardware to render to
     await new Promise(r => setTimeout(r, 60))
 
     if (!this.ready) {
